@@ -3,6 +3,7 @@
 var columns = 132
 var rows = 73
 var glyphs = " .,:;~-+*ox%#@"
+var turn = 2 * Math.PI
 var palette = [
     "#28150f", "#3b1b10", "#50220f", "#6c2c14", "#843818",
     "#a04a1b", "#bb5d25", "#d37933", "#e79a47", "#f0b462",
@@ -36,16 +37,17 @@ function random(x, y) {
     return fract(Math.sin(x * 127.1 + y * 311.7) * 43758.5453)
 }
 
-function noise(x, y) {
+function noise(x, y, period) {
     var ix = Math.floor(x)
-    var iy = Math.floor(y)
+    var iy = ((Math.floor(y) % period) + period) % period
+    var nextY = (iy + 1) % period
     var u = fract(x)
     var v = fract(y)
     u = u * u * (3 - 2 * u)
     v = v * v * (3 - 2 * v)
 
     var top = random(ix, iy) * (1 - u) + random(ix + 1, iy) * u
-    var bottom = random(ix, iy + 1) * (1 - u) + random(ix + 1, iy + 1) * u
+    var bottom = random(ix, nextY) * (1 - u) + random(ix + 1, nextY) * u
     return top * (1 - v) + bottom * v
 }
 
@@ -110,31 +112,31 @@ function buildGrid() {
 
 var grid = buildGrid()
 
-function flame(x, y, time) {
+function flame(x, y, phase) {
     if (y <= 0 || y >= 1.18)
         return 0
 
-    var rising = y * 3.8 - time * 1.75
-    var curl = (noise(x * 2.4 + 8, rising * 0.65) - 0.5) * (0.32 + y * 0.58)
-    var sway = 0.12 * Math.sin(y * 10 - time * 2.2) * y
+    var rising = y * 3.8
+    var curl = (noise(x * 2.4 + 8, rising * 0.65 - phase * 4, 4) - 0.5) * (0.32 + y * 0.58)
+    var sway = 0.12 * Math.sin(y * 10 - phase * turn) * y
     var spread = 0.49 * Math.exp(-y * 4.7) + 0.105
     var center = (x - y * 0.16 - curl - sway) / spread
     var body = Math.exp(-center * center)
-    var turbulent = noise(x * 9.3 - curl, rising) * 0.73
-        + noise(x * 21 - curl, rising * 2.3) * 0.27
+    var turbulent = noise(x * 9.3 - curl, rising - phase * 6, 6) * 0.73
+        + noise(x * 21 - curl, rising * 2.3 - phase * 13, 13) * 0.27
     var tongues = clamp((turbulent - 0.23) * 1.85)
     var core = body * tongues * Math.pow(1 - y / 1.18, 0.65)
     var base = Math.exp(-x * x * 7 - Math.pow((y - 0.14) * 7.3, 2))
-    var lick = Math.pow(Math.max(0, Math.cos(x * 23 + y * 12 - time * 4.7)), 2)
+    var lick = Math.pow(Math.max(0, Math.cos(x * 23 + y * 12 - phase * turn * 2)), 2)
     return clamp(core * 1.82 + base * (0.24 + lick * 0.48))
 }
 
-function drawGlow(ctx, width, height, time) {
+function drawGlow(ctx, width, height, phase) {
     ctx.save()
     ctx.translate(width * 0.50, height * 0.755)
     ctx.scale(1, 0.51)
     var glow = ctx.createRadialGradient(0, 0, 0, 0, 0, width * 0.365)
-    var pulse = 0.12 + Math.sin(time * 2.6) * 0.018
+    var pulse = 0.12 + Math.sin(phase * turn) * 0.018
     glow.addColorStop(0, "rgba(190,72,16," + pulse + ")")
     glow.addColorStop(0.43, "rgba(121,49,12,0.07)")
     glow.addColorStop(1, "rgba(83,31,9,0)")
@@ -143,18 +145,19 @@ function drawGlow(ctx, width, height, time) {
     ctx.restore()
 }
 
-function drawEmbers(ctx, width, height, time, colors, banked) {
+function drawEmbers(ctx, width, height, phase, colors, banked) {
     var sparks = ".:*+"
     var count = banked ? 28 : 49
 
     for (var index = 0; index < count; ++index) {
         var seed = random(index, 41)
-        var progress = fract(seed + time * (0.14 + random(index, 9) * 0.15))
+        var progress = fract(seed + phase)
         var drift = (random(index, 13) - 0.40) * Math.pow(progress, 1.2) * 0.55
         var origin = 0.50 + (random(index, 2) - 0.50) * 0.31
         var x = origin + drift + Math.sin(progress * 9 + index) * 0.025
         var y = 0.79 - progress * (0.44 + random(index, 3) * 0.31)
-        var light = (1 - progress) * (0.64 + 0.36 * Math.sin(time * 9 + index))
+        var light = (1 - progress) * Math.min(progress * 12, 1)
+            * (0.64 + 0.36 * Math.sin(phase * turn * 4 + index))
         ctx.globalAlpha = clamp(light * 1.15)
         ctx.fillStyle = colors[6 + index % 6]
         ctx.fillText(sparks[index % sparks.length], x * width, y * height)
@@ -163,9 +166,10 @@ function drawEmbers(ctx, width, height, time, colors, banked) {
     ctx.globalAlpha = 1
 }
 
-function paint(ctx, width, height, time, banked) {
-    ctx.clearRect(0, 0, width, height)
-    drawGlow(ctx, width, height, time)
+function paint(ctx, width, height, phase, banked) {
+    ctx.fillStyle = banked ? "#060506" : "#070605"
+    ctx.fillRect(0, 0, width, height)
+    drawGlow(ctx, width, height, phase)
 
     var cellWidth = width / columns
     var cellHeight = height / rows
@@ -176,9 +180,9 @@ function paint(ctx, width, height, time, banked) {
 
     for (var index = 0; index < grid.length; ++index) {
         var cell = grid[index]
-        var fire = banked ? flame(cell.x, cell.y * 1.65, time) * 0.88
-                          : flame(cell.x, cell.y, time)
-        var pulse = 0.87 + 0.13 * Math.sin(time * 5 + cell.grain * 5)
+        var fire = banked ? flame(cell.x, cell.y * 1.65, phase) * 0.88
+                          : flame(cell.x, cell.y, phase)
+        var pulse = 0.87 + 0.13 * Math.sin(phase * turn * 2 + cell.grain * 5)
         var heat = clamp(Math.max(cell.ground, cell.hearth * pulse, fire * (0.66 + cell.grain * 0.49)))
         var reflection = clamp(cell.sword * (0.91 + fire * 0.48))
 
@@ -195,5 +199,5 @@ function paint(ctx, width, height, time, banked) {
         }
     }
 
-    drawEmbers(ctx, width, height, time, colors, banked)
+    drawEmbers(ctx, width, height, phase, colors, banked)
 }
