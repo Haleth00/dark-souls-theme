@@ -8,6 +8,11 @@ var palette = [
     "#a04a1b", "#bb5d25", "#d37933", "#e79a47", "#f0b462",
     "#f6ca87", "#f8dea9", "#fff1c8"
 ]
+var bankedPalette = [
+    "#211017", "#31141a", "#451b1e", "#592420", "#713023",
+    "#863c2a", "#a14c2e", "#b56137", "#c47746", "#d18c56",
+    "#dfa26c", "#e8b786", "#f0ca9b"
+]
 var iron = ["#362c25", "#575048", "#7d6d5b", "#9d8166", "#ca9b69"]
 var coals = [
     [-0.60, 0.03, 0.23, 0.08],
@@ -138,10 +143,11 @@ function drawGlow(ctx, width, height, time) {
     ctx.restore()
 }
 
-function drawEmbers(ctx, width, height, time) {
+function drawEmbers(ctx, width, height, time, colors, banked) {
     var sparks = ".:*+"
+    var count = banked ? 28 : 49
 
-    for (var index = 0; index < 49; ++index) {
+    for (var index = 0; index < count; ++index) {
         var seed = random(index, 41)
         var progress = fract(seed + time * (0.14 + random(index, 9) * 0.15))
         var drift = (random(index, 13) - 0.40) * Math.pow(progress, 1.2) * 0.55
@@ -150,26 +156,28 @@ function drawEmbers(ctx, width, height, time) {
         var y = 0.79 - progress * (0.44 + random(index, 3) * 0.31)
         var light = (1 - progress) * (0.64 + 0.36 * Math.sin(time * 9 + index))
         ctx.globalAlpha = clamp(light * 1.15)
-        ctx.fillStyle = palette[6 + index % 6]
+        ctx.fillStyle = colors[6 + index % 6]
         ctx.fillText(sparks[index % sparks.length], x * width, y * height)
     }
 
     ctx.globalAlpha = 1
 }
 
-function paint(ctx, width, height, time) {
+function paint(ctx, width, height, time, banked) {
     ctx.clearRect(0, 0, width, height)
     drawGlow(ctx, width, height, time)
 
     var cellWidth = width / columns
     var cellHeight = height / rows
+    var colors = banked ? bankedPalette : palette
     ctx.textAlign = "center"
     ctx.textBaseline = "middle"
     ctx.font = "10.5px monospace"
 
     for (var index = 0; index < grid.length; ++index) {
         var cell = grid[index]
-        var fire = flame(cell.x, cell.y, time)
+        var fire = banked ? flame(cell.x, cell.y * 1.65, time) * 0.88
+                          : flame(cell.x, cell.y, time)
         var pulse = 0.87 + 0.13 * Math.sin(time * 5 + cell.grain * 5)
         var heat = clamp(Math.max(cell.ground, cell.hearth * pulse, fire * (0.66 + cell.grain * 0.49)))
         var reflection = clamp(cell.sword * (0.91 + fire * 0.48))
@@ -179,13 +187,13 @@ function paint(ctx, width, height, time) {
             ctx.fillText(reflection > 0.55 ? "+" : ":", (cell.col + 0.5) * cellWidth,
                          (cell.row + 0.5) * cellHeight)
         } else if (heat > 0.085) {
-            var colorIndex = Math.floor(heat * (palette.length - 1))
+            var colorIndex = Math.floor(heat * (colors.length - 1))
             var glyphIndex = 1 + Math.floor(Math.pow(heat, 0.75) * (glyphs.length - 2))
-            ctx.fillStyle = palette[colorIndex]
+            ctx.fillStyle = colors[colorIndex]
             ctx.fillText(glyphs[glyphIndex], (cell.col + 0.5) * cellWidth,
                          (cell.row + 0.5) * cellHeight)
         }
     }
 
-    drawEmbers(ctx, width, height, time)
+    drawEmbers(ctx, width, height, time, colors, banked)
 }

@@ -10,5 +10,6 @@ WallpaperItem {
         anchors.fill: parent
         animated: wallpaper.configuration.Animate
         sceneScale: wallpaper.configuration.Scale / 100
+        banked: wallpaper.configuration.Variant === 1
     }
 }

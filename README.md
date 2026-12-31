@@ -28,6 +28,16 @@ The wallpaper settings let you pause the animation and change the size of the
 bonfire per desktop. To switch back, select your previous global theme and
 wallpaper type in the same menus.
 
+## Lock screen
+
+Run `./install.sh --lock-screen` to select **Banked embers**, a quieter animated
+scene with low copper flames set to the right on wide displays.
+
+To adjust it later, open **System Settings → Security & Privacy → Screen Locking**
+and choose **Configure Appearance…**. Select **Ash & Ember** under **Wallpaper
+Type** to change the scene, size, or animation. To switch back, pick your
+previous wallpaper type there.
+
 ## Requirements
 
 KDE Plasma 6, its KPackage and theme CLI tools, Bash, and the Qt 6 `qdbus`
