@@ -5,7 +5,7 @@
         "Name": "Ash & Ember",
         "Description": "A dragonfly kindles a coiled sword bonfire in live ASCII",
         "Icon": "preferences-desktop-wallpaper",
-        "Version": "1.10"
+        "Version": "1.11"
     },
     "X-KDE-ParentApp": "org.kde.plasmashell",
     "X-Plasma-API-Minimum-Version": "6.0"

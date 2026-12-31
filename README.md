@@ -2,9 +2,10 @@
 
 A KDE Plasma 6 global theme and live ASCII wallpaper inspired by the bonfires
 in Dark Souls. A bed of embers kindles into white-gold flames that climb and
-wrap around a gently twisted iron sword. A four-winged ASCII dragonfly hovers
-before landing on the hilt and ignites the bonfire on contact. It rests with
-its wings spread until the flames fade, then lifts off as the loop resets.
+wrap around a gently twisted iron sword. A four-winged ASCII dragonfly leaves
+a trail of glowing embers. The embers curl into the hilt spark as it lands and
+kindles the bonfire. It rests with its wings spread until the flames fade,
+then lifts off as the loop resets.
 Firelight catches the edges of the half-buried skulls.
 
 The dragonfly's silhouette and movement draw on the
