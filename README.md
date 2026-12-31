@@ -50,3 +50,11 @@ command (`qdbus6` on some distributions). Installation runs as your desktop user
 The animation images and shader package are included. To regenerate them after
 editing the artwork, run `./tools/render-atlases.sh` with the Qt 6 `qml` runner,
 Qt Shader Tools (`qsb`), and ImageMagick 7 installed.
+
+The 160 × 90 character grid uses tonal samples from the
+[skull studies](tools/skull-studies.png). Run `./tools/sample-skulls.sh` before
+rebuilding the atlases if the studies change. The source was generated with
+ImageGen using a prompt for two weathered, anatomically accurate skulls on
+pure black, facing inward at different three-quarter angles. The left skull
+has no lower jaw. The right has a chipped jaw. Directional warm light
+defines the brow, cheekbones, and dark cavities at low resolution.

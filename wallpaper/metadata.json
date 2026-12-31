@@ -5,7 +5,7 @@
         "Name": "Ash & Ember",
         "Description": "A coiled sword with kindling flames, ash, and scattered bones in live ASCII",
         "Icon": "preferences-desktop-wallpaper",
-        "Version": "1.7"
+        "Version": "1.8"
     },
     "X-KDE-ParentApp": "org.kde.plasmashell",
     "X-Plasma-API-Minimum-Version": "6.0"

@@ -1,7 +1,8 @@
 .pragma library
+.import "SkullStudies.js" as SkullStudies
 
-var columns = 144
-var rows = 81
+var columns = 160
+var rows = 90
 var glyphs = " .,:;'~+*/ox%#@"
 var turn = 2 * Math.PI
 var palette = [
@@ -16,11 +17,15 @@ var bankedPalette = [
 ]
 var iron = ["#403934", "#665b4f", "#8a7a66", "#baa182", "#dfb77f"]
 var ashColors = ["#211a18", "#322822", "#4c3f35", "#635347"]
-var boneColors = ["#150e0b", "#33231a", "#574333", "#816648", "#ad9168", "#d2b88a"]
-// Each fragment has its own tilt, projected size and burial height in the ash.
+var boneColors = [
+    "#15100e", "#241913", "#33261d", "#453529", "#594536", "#6d5845",
+    "#836a52", "#997e5e", "#ae906b", "#c0a37d", "#d0b58c", "#e3cba4"
+]
+var boneGlyphs = ".:;~+*ox%##@"
+// The studies face the fire from opposite sides of the ash mound.
 var skulls = [
-    { x: 0.34, y: -0.025, width: 0.155, height: 0.143, tilt: -0.19, facing: -1, burial: -0.82 },
-    { x: -0.43, y: -0.045, width: 0.120, height: 0.115, tilt: 0.44, facing: 1, burial: -0.66 }
+    { x: 0.36, y: -0.033, width: 0.164, height: 0.152, tilt: -0.16, study: SkullStudies.right },
+    { x: -0.43, y: -0.044, width: 0.145, height: 0.127, tilt: 0.23, study: SkullStudies.left }
 ]
 var bones = [
     [-0.64, 0.005, 0.37, 0.12],
@@ -72,33 +77,15 @@ function boneShade(x, y, grain) {
         var dy = y - skull.y
         var cos = Math.cos(skull.tilt)
         var sin = Math.sin(skull.tilt)
-        var u = (dx * cos + dy * sin) / skull.width * skull.facing
+        var u = (dx * cos + dy * sin) / skull.width
         var v = (dy * cos - dx * sin) / skull.height
-        if (v < skull.burial + (grain - 0.5) * 0.26)
+        if (Math.abs(u) >= 1 || v > 1 || v < -0.79 + (grain - 0.5) * 0.18)
             continue
 
-        var dome = oval(u, v, -0.18, 0.27, 0.82, 0.74)
-        var cheek = oval(u, v, 0.26, -0.20, 0.58, 0.40)
-        var upperJaw = oval(u, v, 0.45, -0.49, 0.36, 0.23)
-        var edge = Math.min(dome, cheek, upperJaw)
-        if (edge > 1.02 + (grain - 0.5) * 0.11)
-            continue
-
-        // Foreshorten the far socket and taper the nasal cavity toward its bridge.
-        var nearOrbit = oval(u, v + u * 0.14, 0.19, 0.01, 0.27, 0.23)
-        var farOrbit = oval(u, v - u * 0.12, 0.69, -0.045, 0.115, 0.20)
-        var orbit = Math.min(nearOrbit, farOrbit)
-        var nasal = oval(u, v, 0.52 - 0.12 * (v + 0.25), -0.25, 0.095 - v * 0.10, 0.17)
-        if (orbit < 0.86 || nasal < 0.83)
-            return orbit > 0.54 && v < -0.09 ? 1 : 0
-
-        var surface = Math.sqrt(clamp(1 - edge))
-        var weathering = noise(u * 5 + 10, v * 5 + 7, 16) - 0.5
-        var cheekbone = Math.exp(-Math.pow((v + 0.25 + 0.22 * u) / 0.11, 2))
-        var toothEdge = upperJaw < 0.66 && v < -0.50 ? 0.56 * clamp(Math.cos(u * 45)) : 0
-        var lighting = 1.21 + 1.45 * surface + 1.45 * clamp(u * 0.28 + v * 0.62 + 0.47)
-            + 0.56 * cheekbone + toothEdge + (weathering + grain * 0.23) * 0.85
-        return Math.min(5, Math.floor(lighting))
+        var row = skull.study[Math.floor((1 - v) * (skull.study.length - 1) / 2)]
+        var sample = row[Math.floor((u + 1) * row.length / 2)]
+        if (sample !== ".")
+            return parseInt(sample, 16)
     }
 
     for (var bone of bones) {
@@ -110,7 +97,7 @@ function boneShade(x, y, grain) {
         var cap = oval(along, across, bone[3] - 0.022, bend, 0.036, 0.024)
         var shaft = along > -bone[3] && along < bone[3] && Math.abs(across - bend) < 0.013
         if ((shaft || cap < 1.0) && !(along < -bone[3] * 0.60 && grain < 0.52))
-            return Math.floor(1.35 + clamp((across - bend) * 35 + 0.42) * 2.1 + grain * 0.7)
+            return Math.floor(2.7 + clamp((across - bend) * 35 + 0.42) * 4.2 + grain * 1.4)
     }
     return -1
 }
@@ -127,8 +114,8 @@ function swordLight(x, y, grain) {
 
     if (along >= 0.06 && along < 0.89) {
         // A forged ribbon turns around the blade axis, exposing alternating faces.
-        var twist = along * 20
-        var ribbon = Math.abs(across - Math.sin(twist) * 0.019)
+        var twist = along * 27
+        var ribbon = Math.abs(across - Math.sin(twist) * 0.022)
         var halfWidth = 0.027 + Math.abs(Math.cos(twist)) * 0.011
         if (ribbon < halfWidth)
             return 0.30 + 0.40 * smooth(-0.65, 0.9, Math.cos(twist)) + 0.16 * ribbon / halfWidth
@@ -257,9 +244,8 @@ function visitCells(phase, banked, draw) {
         var reflection = clamp(cell.sword * (0.91 + fire * 0.48))
 
         if (cell.bone >= 0 && !(cell.y > 0.07 && heat > 0.83)) {
-            var warmShade = Math.min(boneColors.length - 1, cell.bone + (cell.bone >= 2 && fire > 0.35 ? 1 : 0))
-            var boneGlyph = (cell.grain < 0.45 ? ".:;*ox" : ".:,/x%")[cell.bone]
-            draw(cell.col, cell.row, glyphs.indexOf(boneGlyph), boneStart + warmShade)
+            var warmShade = Math.min(boneColors.length - 1, cell.bone + (cell.bone >= 4 && fire > 0.35 ? 1 : 0))
+            draw(cell.col, cell.row, glyphs.indexOf(boneGlyphs[cell.bone]), boneStart + warmShade)
         } else if (cell.sword > 0 && wrap.front < 0.49) {
             var ironIndex = palette.length + Math.floor(reflection * (iron.length - 1))
             draw(cell.col, cell.row, glyphs.indexOf(reflection > 0.55 ? "/" : ":"), ironIndex)
@@ -284,7 +270,7 @@ function paint(ctx, width, height, phase, banked) {
     var colors = colorsFor(banked)
     ctx.textAlign = "center"
     ctx.textBaseline = "middle"
-    ctx.font = "9.5px monospace"
+    ctx.font = "8.6px monospace"
 
     visitCells(phase, banked, function (col, row, glyph, color) {
         ctx.fillStyle = colors[color]
