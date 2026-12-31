@@ -8,6 +8,7 @@ Window {
     readonly property int frameCount: 64
     property int frame: 0
     property bool banked: false
+    property bool capturing: false
 
     visible: true
     width: 900
@@ -20,8 +21,12 @@ Window {
         onAvailableChanged: if (available) requestPaint()
 
         onPaint: {
+            if (renderer.capturing)
+                return
+
             Fire.paint(getContext("2d"), width, height, renderer.frame / renderer.frameCount,
                        renderer.banked)
+            renderer.capturing = true
             Qt.callLater(renderer.saveFrame)
         }
     }
@@ -46,7 +51,8 @@ Window {
                 frame = 0
                 banked = true
             }
+            capturing = false
             scene.requestPaint()
-        }, Qt.size(432, 346))
+        }, Qt.size(504, 403))
     }
 }

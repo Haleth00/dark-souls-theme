@@ -1,8 +1,8 @@
 .pragma library
 
-var columns = 132
-var rows = 73
-var glyphs = " .,:;~-+*ox%#@"
+var columns = 144
+var rows = 81
+var glyphs = " .,:;'~+*/ox%#@"
 var turn = 2 * Math.PI
 var palette = [
     "#28150f", "#3b1b10", "#50220f", "#6c2c14", "#843818",
@@ -14,7 +14,7 @@ var bankedPalette = [
     "#863c2a", "#a14c2e", "#b56137", "#c47746", "#d18c56",
     "#dfa26c", "#e8b786", "#f0ca9b"
 ]
-var iron = ["#362c25", "#575048", "#7d6d5b", "#9d8166", "#ca9b69"]
+var iron = ["#403934", "#665b4f", "#8a7a66", "#baa182", "#dfb77f"]
 var coals = [
     [-0.60, 0.03, 0.23, 0.08],
     [-0.43, 0.10, 0.13, 0.105],
@@ -58,10 +58,11 @@ function coalLight(x, y, grain) {
         var coal = coals[index]
         var dx = (x - coal[0]) / coal[2]
         var dy = (y - coal[1]) / coal[3]
-        var distance = dx * dx + dy * dy + (grain - 0.5) * 0.31
-        var glow = Math.max(0, 1 - Math.abs(distance - 0.88) * 1.15)
-        var face = Math.max(0, 1 - distance)
-        light = Math.max(light, glow * (0.27 + grain * 0.52) + face * 0.08)
+        var distance = dx * dx + dy * dy + (grain - 0.5) * 0.21
+        var rim = Math.max(0, 1 - Math.abs(distance - 0.76) * 1.95)
+        var litSide = 0.46 + 0.30 * clamp(dy + 0.45) + grain * 0.18
+        var face = Math.max(0, 1 - distance) * (0.05 + grain * 0.17)
+        light = Math.max(light, rim * litSide + face)
     }
 
     return light
@@ -73,10 +74,10 @@ function swordLight(x, y, grain) {
     var along = y + across * 0.20
     var edge = Math.abs(across)
 
-    if (along >= 0.10 && along < 0.89 && edge < 0.035)
-        return edge > 0.018 ? 0.67 : 0.26 + grain * 0.26
+    if (along >= 0.10 && along < 0.89 && edge < 0.039)
+        return across > 0.013 ? 0.76 : 0.27 + grain * 0.23
 
-    var guardHeight = 0.89 - edge * 0.20
+    var guardHeight = 0.89 - edge * 0.11
     if (edge < 0.19 && Math.abs(along - guardHeight) < 0.017)
         return 0.55 + grain * 0.27
 
@@ -117,18 +118,18 @@ function flame(x, y, phase) {
         return 0
 
     var rising = y * 3.8
-    var curl = (noise(x * 2.4 + 8, rising * 0.65 - phase * 4, 4) - 0.5) * (0.32 + y * 0.58)
-    var sway = 0.12 * Math.sin(y * 10 - phase * turn) * y
-    var spread = 0.49 * Math.exp(-y * 4.7) + 0.105
+    var curl = (noise(8, rising * 0.65 - phase * 4, 4) - 0.5) * (0.24 + y * 0.28)
+    var sway = 0.072 * Math.sin(y * 10 - phase * turn) * y
+    var spread = 0.44 * Math.exp(-y * 4.4) + 0.105
     var center = (x - y * 0.16 - curl - sway) / spread
     var body = Math.exp(-center * center)
     var turbulent = noise(x * 9.3 - curl, rising - phase * 6, 6) * 0.73
         + noise(x * 21 - curl, rising * 2.3 - phase * 13, 13) * 0.27
-    var tongues = clamp((turbulent - 0.23) * 1.85)
+    var tongues = clamp((turbulent - 0.18) * 1.63)
     var core = body * tongues * Math.pow(1 - y / 1.18, 0.65)
-    var base = Math.exp(-x * x * 7 - Math.pow((y - 0.14) * 7.3, 2))
+    var base = Math.exp(-x * x * 5 - Math.pow((y - 0.13) * 7.3, 2))
     var lick = Math.pow(Math.max(0, Math.cos(x * 23 + y * 12 - phase * turn * 2)), 2)
-    return clamp(core * 1.82 + base * (0.24 + lick * 0.48))
+    return clamp(core * 1.64 + base * (0.31 + lick * 0.40))
 }
 
 function drawGlow(ctx, width, height, phase) {
@@ -145,7 +146,7 @@ function drawGlow(ctx, width, height, phase) {
     ctx.restore()
 }
 
-function drawEmbers(ctx, width, height, phase, colors, banked) {
+function visitEmbers(phase, banked, draw) {
     var sparks = ".:*+"
     var count = banked ? 28 : 49
 
@@ -158,26 +159,15 @@ function drawEmbers(ctx, width, height, phase, colors, banked) {
         var y = 0.79 - progress * (0.44 + random(index, 3) * 0.31)
         var light = (1 - progress) * Math.min(progress * 12, 1)
             * (0.64 + 0.36 * Math.sin(phase * turn * 4 + index))
-        ctx.globalAlpha = clamp(light * 1.15)
-        ctx.fillStyle = colors[6 + index % 6]
-        ctx.fillText(sparks[index % sparks.length], x * width, y * height)
+        draw(x, y, glyphs.indexOf(sparks[index % sparks.length]), 6 + index % 6, clamp(light * 1.15))
     }
-
-    ctx.globalAlpha = 1
 }
 
-function paint(ctx, width, height, phase, banked) {
-    ctx.fillStyle = banked ? "#060506" : "#070605"
-    ctx.fillRect(0, 0, width, height)
-    drawGlow(ctx, width, height, phase)
+function colorsFor(banked) {
+    return (banked ? bankedPalette : palette).concat(iron)
+}
 
-    var cellWidth = width / columns
-    var cellHeight = height / rows
-    var colors = banked ? bankedPalette : palette
-    ctx.textAlign = "center"
-    ctx.textBaseline = "middle"
-    ctx.font = "10.5px monospace"
-
+function visitCells(phase, banked, draw) {
     for (var index = 0; index < grid.length; ++index) {
         var cell = grid[index]
         var fire = banked ? flame(cell.x, cell.y * 1.65, phase) * 0.88
@@ -187,17 +177,36 @@ function paint(ctx, width, height, phase, banked) {
         var reflection = clamp(cell.sword * (0.91 + fire * 0.48))
 
         if (cell.sword > 0) {
-            ctx.fillStyle = iron[Math.floor(reflection * (iron.length - 1))]
-            ctx.fillText(reflection > 0.55 ? "+" : ":", (cell.col + 0.5) * cellWidth,
-                         (cell.row + 0.5) * cellHeight)
+            var ironIndex = palette.length + Math.floor(reflection * (iron.length - 1))
+            draw(cell.col, cell.row, glyphs.indexOf(reflection > 0.55 ? "/" : ":"), ironIndex)
         } else if (heat > 0.085) {
-            var colorIndex = Math.floor(heat * (colors.length - 1))
+            var colorIndex = Math.floor(heat * (palette.length - 1))
             var glyphIndex = 1 + Math.floor(Math.pow(heat, 0.75) * (glyphs.length - 2))
-            ctx.fillStyle = colors[colorIndex]
-            ctx.fillText(glyphs[glyphIndex], (cell.col + 0.5) * cellWidth,
-                         (cell.row + 0.5) * cellHeight)
+            draw(cell.col, cell.row, glyphIndex, colorIndex)
         }
     }
+}
 
-    drawEmbers(ctx, width, height, phase, colors, banked)
+function paint(ctx, width, height, phase, banked) {
+    ctx.fillStyle = banked ? "#060506" : "#070605"
+    ctx.fillRect(0, 0, width, height)
+    drawGlow(ctx, width, height, phase)
+
+    var cellWidth = width / columns
+    var cellHeight = height / rows
+    var colors = colorsFor(banked)
+    ctx.textAlign = "center"
+    ctx.textBaseline = "middle"
+    ctx.font = "9.5px monospace"
+
+    visitCells(phase, banked, function (col, row, glyph, color) {
+        ctx.fillStyle = colors[color]
+        ctx.fillText(glyphs[glyph], (col + 0.5) * cellWidth, (row + 0.5) * cellHeight)
+    })
+    visitEmbers(phase, banked, function (x, y, glyph, color, opacity) {
+        ctx.globalAlpha = opacity
+        ctx.fillStyle = colors[color]
+        ctx.fillText(glyphs[glyph], x * width, y * height)
+    })
+    ctx.globalAlpha = 1
 }

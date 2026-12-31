@@ -3,9 +3,10 @@
 A KDE Plasma 6 global theme and live ASCII wallpaper inspired by the bonfires
 in Dark Souls. An iron sword stands over
 glowing coals as flames curl up the blade and sparks drift into the darkness.
-The wallpaper plays cached ASCII frames in QML at 20 fps on the desktop and
-about 13 fps on the lock screen. The theme pairs charcoal surfaces and amber
-accents with Breeze controls and window decorations.
+The wallpaper caches the ASCII frames and draws the characters at screen
+resolution on OpenGL and Vulkan. It runs at 20 fps on the desktop and about
+13 fps for Banked embers. The theme pairs charcoal surfaces and amber accents
+with Breeze controls and window decorations.
 
 ![Ash & Ember wallpaper showing an ASCII bonfire and sword](theme/contents/previews/preview.png)
 
@@ -44,6 +45,6 @@ previous wallpaper type there.
 KDE Plasma 6, its KPackage and theme CLI tools, Bash, and the Qt 6 `qdbus`
 command (`qdbus6` on some distributions). Installation runs as your desktop user.
 
-The animation images are included. To regenerate them after editing the
-artwork, run `./tools/render-atlases.sh` with the Qt 6 `qml` runner and
-ImageMagick 7 installed.
+The animation images and shader package are included. To regenerate them after
+editing the artwork, run `./tools/render-atlases.sh` with the Qt 6 `qml` runner,
+Qt Shader Tools (`qsb`), and ImageMagick 7 installed.
