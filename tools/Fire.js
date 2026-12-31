@@ -15,14 +15,45 @@ var bankedPalette = [
     "#dfa26c", "#e8b786", "#f0ca9b"
 ]
 var iron = ["#403934", "#665b4f", "#8a7a66", "#baa182", "#dfb77f"]
-var coals = [
-    [-0.60, 0.03, 0.23, 0.08],
-    [-0.43, 0.10, 0.13, 0.105],
-    [-0.29, -0.02, 0.22, 0.09],
-    [-0.04, 0.08, 0.14, 0.13],
-    [0.18, 0.04, 0.19, 0.09],
-    [0.37, 0.12, 0.13, 0.13],
-    [0.55, 0.00, 0.21, 0.09]
+var ashColors = ["#211a18", "#322822", "#4c3f35", "#635347"]
+var boneColors = ["#17100d", "#36261d", "#65503b", "#927855", "#cbb18a", "#ecd6ad"]
+// Dots leave the background visible. Digits shade each skull, including its eye sockets.
+var skulls = [
+    { col: 86, row: 62, pixels: [
+        ".....3333.....",
+        "...34555433...",
+        "..3455554432..",
+        ".345444443322.",
+        ".344444433322.",
+        ".342000320022.",
+        ".341000310012.",
+        "..3310332102..",
+        "..3430201232..",
+        "...33212232...",
+        "...34343432...",
+        "....232323....",
+        ".....2222....."
+    ] },
+    { col: 43, row: 64, pixels: [
+        "....3343....",
+        "..3345543...",
+        ".234444442..",
+        ".233444332..",
+        ".233200232..",
+        "..23200032..",
+        "..23310232..",
+        "...3222032..",
+        "....232432..",
+        ".....2232...",
+        "......22...."
+    ] }
+]
+var bones = [
+    [-0.63, -0.11, -0.22, 0.16],
+    [-0.28, -0.23, 0.26, 0.17],
+    [ 0.05, -0.13, -0.35, 0.15],
+    [ 0.25, -0.25, -0.10, 0.15],
+    [ 0.62, -0.16, 0.28, 0.18]
 ]
 
 function fract(value) {
@@ -51,21 +82,26 @@ function noise(x, y, period) {
     return top * (1 - v) + bottom * v
 }
 
-function coalLight(x, y, grain) {
-    var light = 0
-
-    for (var index = 0; index < coals.length; ++index) {
-        var coal = coals[index]
-        var dx = (x - coal[0]) / coal[2]
-        var dy = (y - coal[1]) / coal[3]
-        var distance = dx * dx + dy * dy + (grain - 0.5) * 0.21
-        var rim = Math.max(0, 1 - Math.abs(distance - 0.76) * 1.95)
-        var litSide = 0.46 + 0.30 * clamp(dy + 0.45) + grain * 0.18
-        var face = Math.max(0, 1 - distance) * (0.05 + grain * 0.17)
-        light = Math.max(light, rim * litSide + face)
+function boneShade(col, row, x, y, grain) {
+    for (var index = 0; index < skulls.length; ++index) {
+        var skull = skulls[index]
+        var maskRow = skull.pixels[row - skull.row]
+        var shade = maskRow && maskRow[col - skull.col]
+        if (shade && shade !== ".")
+            return Number(shade)
     }
 
-    return light
+    for (var bone of bones) {
+        var dx = x - bone[0]
+        var dy = y - bone[1]
+        var along = Math.abs(dx * Math.cos(bone[2]) + dy * Math.sin(bone[2]))
+        var across = dy * Math.cos(bone[2]) - dx * Math.sin(bone[2])
+        var end = (along - bone[3] + 0.018) / 0.04
+        var lobe = (Math.abs(across) - 0.011) / 0.024
+        if ((along < bone[3] && Math.abs(across) < 0.016) || end * end + lobe * lobe < 1)
+            return across > 0.001 ? 4 : 2 + Math.floor(grain * 2)
+    }
+    return -1
 }
 
 function swordLight(x, y, grain) {
@@ -98,13 +134,14 @@ function buildGrid() {
         for (var col = 0; col < columns; ++col) {
             var x = ((col + 0.5) / columns - 0.5) * 2.45
             var grain = random(col, row)
-            var ash = 1 - x * x / 0.91 - Math.pow((y + 0.05) / 0.15, 2)
-            var hearth = y < 0.25 ? coalLight(x, y, grain) : 0
+            var ash = 1 - Math.pow(x / 0.96, 2) - Math.pow((y + 0.10 + 0.04 * Math.cos(8 * x)) / 0.22, 2)
+            var ground = clamp(ash + (grain - 0.70) * 0.45) * (0.25 + grain * 0.75)
+            var cinder = grain > 0.89 ? ground * Math.exp(-x * x * 2.6) : 0
             var sword = swordLight(x, y, grain)
-            var ground = Math.max(ash, 0) * (grain * 0.30 + 0.025)
+            var bone = y < 0.12 && y > -0.32 ? boneShade(col, row, x, y, grain) : -1
 
-            if (ground > 0 || hearth > 0 || sword > 0 || (Math.abs(x) < 0.79 && y > 0 && y < 1.18))
-                cells.push({ col, row, x, y, grain, ground, hearth, sword })
+            if (ground > 0 || bone >= 0 || sword > 0 || (Math.abs(x) < 0.79 && y > 0 && y < 1.18))
+                cells.push({ col, row, x, y, grain, ground, cinder, bone, sword })
         }
     }
 
@@ -164,25 +201,33 @@ function visitEmbers(phase, banked, draw) {
 }
 
 function colorsFor(banked) {
-    return (banked ? bankedPalette : palette).concat(iron)
+    return (banked ? bankedPalette : palette).concat(iron, ashColors, boneColors)
 }
 
 function visitCells(phase, banked, draw) {
+    var ashStart = palette.length + iron.length
+    var boneStart = ashStart + ashColors.length
     for (var index = 0; index < grid.length; ++index) {
         var cell = grid[index]
         var fire = banked ? flame(cell.x, cell.y * 1.65, phase) * 0.88
                           : flame(cell.x, cell.y, phase)
         var pulse = 0.87 + 0.13 * Math.sin(phase * turn * 2 + cell.grain * 5)
-        var heat = clamp(Math.max(cell.ground, cell.hearth * pulse, fire * (0.66 + cell.grain * 0.49)))
+        var heat = clamp(Math.max(cell.cinder * pulse * 0.78, fire * (0.66 + cell.grain * 0.49)))
         var reflection = clamp(cell.sword * (0.91 + fire * 0.48))
 
-        if (cell.sword > 0) {
+        if (cell.bone >= 0) {
+            var warmShade = Math.min(boneColors.length - 1, cell.bone + (cell.bone >= 2 && fire > 0.5 ? 1 : 0))
+            draw(cell.col, cell.row, glyphs.indexOf(".:;ox#"[cell.bone]), boneStart + warmShade)
+        } else if (cell.sword > 0) {
             var ironIndex = palette.length + Math.floor(reflection * (iron.length - 1))
             draw(cell.col, cell.row, glyphs.indexOf(reflection > 0.55 ? "/" : ":"), ironIndex)
         } else if (heat > 0.085) {
             var colorIndex = Math.floor(heat * (palette.length - 1))
             var glyphIndex = 1 + Math.floor(Math.pow(heat, 0.75) * (glyphs.length - 2))
             draw(cell.col, cell.row, glyphIndex, colorIndex)
+        } else if (cell.ground > 0.11) {
+            var ashShade = Math.floor(cell.ground * (ashColors.length - 0.01))
+            draw(cell.col, cell.row, glyphs.indexOf(".,:;"[ashShade]), ashStart + ashShade)
         }
     }
 }
