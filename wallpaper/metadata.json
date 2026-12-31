@@ -5,7 +5,7 @@
         "Name": "Ash & Ember",
         "Description": "A sword, ash, scattered bones, and windblown embers rendered in live ASCII",
         "Icon": "preferences-desktop-wallpaper",
-        "Version": "1.4"
+        "Version": "1.5"
     },
     "X-KDE-ParentApp": "org.kde.plasmashell",
     "X-Plasma-API-Minimum-Version": "6.0"
