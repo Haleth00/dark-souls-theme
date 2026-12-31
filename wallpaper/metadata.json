@@ -3,9 +3,9 @@
     "KPlugin": {
         "Id": "io.github.ashandember.wallpaper",
         "Name": "Ash & Ember",
-        "Description": "A sword, ash, scattered bones, and windblown embers rendered in live ASCII",
+        "Description": "A coiled sword with kindling flames, ash, and scattered bones in live ASCII",
         "Icon": "preferences-desktop-wallpaper",
-        "Version": "1.5"
+        "Version": "1.6"
     },
     "X-KDE-ParentApp": "org.kde.plasmashell",
     "X-Plasma-API-Minimum-Version": "6.0"

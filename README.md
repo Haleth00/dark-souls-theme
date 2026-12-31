@@ -1,8 +1,9 @@
 # Ash & Ember
 
 A KDE Plasma 6 global theme and live ASCII wallpaper inspired by the bonfires
-in Dark Souls. White and gold flames curl up an iron sword, lighting weathered
-bones and half-buried skulls around the ash mound. Sparks drift into the darkness.
+in Dark Souls. A bed of embers kindles into white-gold flames that climb and
+wrap around a coiled iron sword. Weathered bones and half-buried skulls catch
+the firelight around the ash mound.
 The wallpaper caches the ASCII frames and draws the characters at screen
 resolution on OpenGL and Vulkan. It runs at 20 fps on the desktop and about
 13 fps for Banked embers. The theme pairs charcoal surfaces and amber accents

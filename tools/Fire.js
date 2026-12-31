@@ -19,16 +19,16 @@ var ashColors = ["#211a18", "#322822", "#4c3f35", "#635347"]
 var boneColors = ["#150e0b", "#33231a", "#574333", "#816648", "#ad9168", "#d2b88a"]
 // Each fragment has its own tilt, projected size and burial height in the ash.
 var skulls = [
-    { x: 0.38, y: -0.015, width: 0.139, height: 0.123, tilt: -0.32, facing: -1, burial: -0.72 },
-    { x: -0.52, y: 0.055, width: 0.109, height: 0.095, tilt: 0.47, facing: 1, burial: -0.50 }
+    { x: 0.33, y: -0.01, width: 0.128, height: 0.137, tilt: -0.27, facing: -1, burial: -0.70 },
+    { x: -0.38, y: -0.055, width: 0.123, height: 0.106, tilt: 0.52, facing: 1, burial: -0.55 }
 ]
 var bones = [
-    [-0.73, -0.015, 0.45, 0.13],
-    [-0.40, -0.15, -0.19, 0.16],
-    [-0.17, 0.055, 0.30, 0.12],
-    [ 0.16, -0.20, 0.32, 0.11],
-    [ 0.58, -0.095, -0.51, 0.13],
-    [ 0.67, 0.05, 0.22, 0.10]
+    [-0.64, 0.005, 0.37, 0.12],
+    [-0.42, -0.19, -0.31, 0.13],
+    [-0.13, -0.08, 0.23, 0.12],
+    [ 0.19, -0.21, 0.13, 0.17],
+    [ 0.52, -0.115, -0.58, 0.13],
+    [ 0.67, 0.02, 0.18, 0.09]
 ]
 
 function fract(value) {
@@ -37,6 +37,15 @@ function fract(value) {
 
 function clamp(value) {
     return Math.max(0, Math.min(1, value))
+}
+
+function smooth(start, end, value) {
+    var t = clamp((value - start) / (end - start))
+    return t * t * (3 - 2 * t)
+}
+
+function kindle(phase) {
+    return smooth(0.10, 0.38, phase) * (1 - smooth(0.57, 0.96, phase))
 }
 
 function random(x, y) {
@@ -103,17 +112,29 @@ function boneShade(x, y, grain) {
     return -1
 }
 
+function swordAxis(y) {
+    return 0.02 + y * 0.16
+}
+
 function swordLight(x, y, grain) {
     // Coordinates follow the blade's tilt so the hilt and edge stay fixed.
-    var across = x - (0.02 + y * 0.20)
-    var along = y + across * 0.20
+    var across = x - swordAxis(y)
+    var along = y + across * 0.16
     var edge = Math.abs(across)
 
-    if (along >= 0.10 && along < 0.89 && edge < 0.039)
-        return across > 0.013 ? 0.76 : 0.27 + grain * 0.23
+    if (along >= 0.06 && along < 0.89) {
+        // A forged ribbon turns around the blade axis, exposing alternating faces.
+        var twist = along * 34
+        var ribbon = Math.abs(across - Math.sin(twist) * 0.040)
+        var halfWidth = 0.019 + Math.abs(Math.cos(twist)) * 0.019
+        if (ribbon < halfWidth)
+            return 0.30 + 0.40 * smooth(-0.65, 0.9, Math.cos(twist)) + 0.16 * ribbon / halfWidth
+        if (edge < 0.015)
+            return 0.25 + grain * 0.13
+    }
 
-    var guardHeight = 0.89 - edge * 0.11
-    if (edge < 0.19 && Math.abs(along - guardHeight) < 0.017)
+    var guardHeight = 0.89 - edge * 0.29 + across * 0.15
+    if (edge < 0.14 && Math.abs(along - guardHeight) < 0.017)
         return 0.55 + grain * 0.27
 
     if (along >= 0.89 && along < 1.10 && edge < 0.022)
@@ -139,7 +160,7 @@ function buildGrid() {
             var sword = swordLight(x, y, grain)
             var bone = y < 0.20 && y > -0.28 ? boneShade(x, y, grain) : -1
 
-            if (ground > 0 || bone >= 0 || sword > 0 || (Math.abs(x) < 0.79 && y > 0 && y < 1.18))
+            if (ground > 0 || bone >= 0 || sword > 0 || (Math.abs(x) < 0.79 && y > -0.075 && y < 1.18))
                 cells.push({ col, row, x, y, grain, ground, cinder, bone, sword })
         }
     }
@@ -149,15 +170,14 @@ function buildGrid() {
 
 var grid = buildGrid()
 
-function flame(x, y, phase) {
+function flame(x, y, phase, intensity) {
     if (y <= -0.075 || y >= 1.18)
         return 0
 
     var rising = y * 3.8
-    var curl = (noise(8, rising * 0.65 - phase * 4, 4) - 0.5) * (0.24 + y * 0.28)
-    var sway = 0.072 * Math.sin(y * 10 - phase * turn) * y
-    var spread = 0.44 * Math.exp(-y * 4.4) + 0.105
-    var center = (x - y * 0.16 - curl - sway) / spread
+    var curl = (noise(8, rising * 0.65 - phase * 4, 4) - 0.5) * (0.17 + y * 0.15)
+    var spread = 0.42 * Math.exp(-y * 4.5) + 0.078
+    var center = (x - swordAxis(y) - curl) / spread
     var body = Math.exp(-center * center)
     var turbulent = noise(x * 9.3 - curl, rising - phase * 6, 6) * 0.73
         + noise(x * 21 - curl, rising * 2.3 - phase * 13, 13) * 0.27
@@ -166,7 +186,18 @@ function flame(x, y, phase) {
     var flare = 0.025 * Math.sin(phase * turn + x * 8)
     var base = Math.exp(-Math.pow(x / 0.49, 4) - Math.pow((y - 0.095 - flare) / 0.164, 2))
     var lick = 0.77 + 0.23 * noise(x * 10, rising * 1.7 - phase * 6, 6)
-    return clamp((core * 1.48 + base * lick * 1.13) * clamp((y + 0.075) * 15))
+    return (core * 1.36 + base * lick * 1.14) * clamp((y + 0.075) * 15) * intensity
+}
+
+function wrappingFlame(x, y, phase, intensity) {
+    var turnAngle = y * 20 - phase * turn * 2
+    var radius = 0.085 + (1 - clamp(y)) * 0.068
+    var path = swordAxis(y) + Math.sin(turnAngle) * radius
+    var taper = smooth(0.08, 0.21, y) * (1 - smooth(0.73, 1.10, y))
+    var tongue = Math.exp(-Math.pow((x - path) / (0.036 + taper * 0.032), 2))
+    var front = smooth(-0.22, 0.45, Math.cos(turnAngle))
+    var heat = tongue * taper * intensity * (0.42 + front * 0.34)
+    return { heat, front: front * heat }
 }
 
 function drawGlow(ctx, width, height, phase) {
@@ -207,10 +238,13 @@ function colorsFor(banked) {
 function visitCells(phase, banked, draw) {
     var ashStart = palette.length + iron.length
     var boneStart = ashStart + ashColors.length
+    var bloom = kindle(phase)
+    var intensity = banked ? 0.34 + 0.56 * bloom : 0.29 + 0.78 * bloom
     for (var index = 0; index < grid.length; ++index) {
         var cell = grid[index]
-        var fire = banked ? flame(cell.x, cell.y * 1.45, phase) * 0.92
-                          : flame(cell.x, cell.y, phase)
+        var wrap = wrappingFlame(cell.x, cell.y, phase, intensity * (banked ? 0.72 : 1))
+        var core = flame(cell.x, banked ? cell.y * 1.24 : cell.y, phase, intensity)
+        var fire = Math.max(core, wrap.heat + core * 0.42)
         var pulse = 0.87 + 0.13 * Math.sin(phase * turn * 2 + cell.grain * 5)
         var heat = clamp(Math.max(cell.cinder * pulse * 0.78, fire * (0.83 + cell.grain * 0.24)))
         var reflection = clamp(cell.sword * (0.91 + fire * 0.48))
@@ -219,7 +253,7 @@ function visitCells(phase, banked, draw) {
             var warmShade = Math.min(boneColors.length - 1, cell.bone + (cell.bone >= 2 && fire > 0.35 ? 1 : 0))
             var boneGlyph = (cell.grain < 0.45 ? ".:;*ox" : ".:,/x%")[cell.bone]
             draw(cell.col, cell.row, glyphs.indexOf(boneGlyph), boneStart + warmShade)
-        } else if (cell.sword > 0) {
+        } else if (cell.sword > 0 && wrap.front < 0.49) {
             var ironIndex = palette.length + Math.floor(reflection * (iron.length - 1))
             draw(cell.col, cell.row, glyphs.indexOf(reflection > 0.55 ? "/" : ":"), ironIndex)
         } else if (heat > 0.085) {
