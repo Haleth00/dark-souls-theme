@@ -10,6 +10,7 @@ layout(std140, binding = 0) uniform Scene {
     vec2 frameTile;
     float phase;
     vec2 glyphAtlasSize;
+    float firelight;
 } scene;
 
 layout(binding = 1) uniform sampler2D cellTexture;
@@ -26,7 +27,7 @@ void main()
 
     vec2 glowPosition = (uv - vec2(0.5, 0.755)) / vec2(0.365, 0.23);
     float glow = (1.0 - smoothstep(0.04, 1.0, length(glowPosition)))
-        * (0.11 + sin(6.2831853 * scene.phase) * 0.017);
+        * (0.032 + scene.firelight * (0.078 + sin(6.2831853 * scene.phase) * 0.017));
     vec4 color = vec4(vec3(0.65, 0.23, 0.065) * glow, glow);
 
     vec2 footprint = fwidth(grid) * 0.27;
@@ -47,6 +48,11 @@ void main()
 
         coverage = min(coverage * 0.29, 1.0) * data.b;
         float paletteIndex = floor(data.g * 255.0 + 0.5);
+        // Fire and sparks occupy entries 0–12. The bone and metal palette stays readable.
+        if (paletteIndex < 13.0) {
+            paletteIndex = max(0.0, paletteIndex - floor((1.0 - scene.firelight) * 6.0 + 0.5));
+            coverage *= 0.42 + 0.58 * scene.firelight;
+        }
         vec2 swatch = vec2(paletteIndex + 0.5, atlasSize.y - 0.5) / atlasSize;
         vec3 ink = texture(cellTexture, swatch).rgb;
         color = vec4(ink * coverage, coverage) + color * (1.0 - coverage);

@@ -22,7 +22,15 @@ Rectangle {
             || graphicsApi === GraphicsInfo.Vulkan
         readonly property bool useBitmap: (!shadersAvailable && graphicsApi !== GraphicsInfo.Unknown)
             || !!(sharpScene.item && sharpScene.item.failed)
-        property int frame: 0
+        readonly property int frameCount: columns * rows
+        readonly property int frame: tick % frameCount
+        readonly property real firelight: {
+            const progress = tick / (frameCount * 4)
+            const rise = Math.max(0, Math.min(1, (progress - 0.055) / 0.250))
+            const fall = Math.max(0, Math.min(1, (progress - 0.755) / 0.215))
+            return rise * rise * (3 - 2 * rise) * (1 - fall * fall * (3 - 2 * fall))
+        }
+        property int tick: frameCount + 24
 
         width: Math.min(wallpaper.width, wallpaper.height * (wallpaper.banked ? 0.86 : 1.12))
             * wallpaper.sceneScale
@@ -52,7 +60,8 @@ Rectangle {
                     (cells.sourceSize.height - 1) / viewport.rows)
                 readonly property vector2d frameTile: Qt.vector2d(
                     viewport.frame % viewport.columns, Math.floor(viewport.frame / viewport.columns))
-                readonly property real phase: viewport.frame / (viewport.columns * viewport.rows)
+                readonly property real phase: viewport.frame / viewport.frameCount
+                readonly property real firelight: viewport.firelight
                 readonly property vector2d glyphAtlasSize: Qt.vector2d(
                     glyphs.sourceSize.width, glyphs.sourceSize.height)
 
@@ -82,6 +91,7 @@ Rectangle {
             // Qt Quick's software renderer can still animate the pre-rendered fallback.
             source: viewport.useBitmap ? "../images/" + viewport.sceneName + ".png" : ""
             asynchronous: true
+            opacity: 0.31 + 0.69 * viewport.firelight
             width: viewport.width * viewport.columns
             height: viewport.height * viewport.rows
             x: -(viewport.frame % viewport.columns) * viewport.width
@@ -93,7 +103,7 @@ Rectangle {
                 && (bitmap.status === Image.Ready || !!(sharpScene.item && sharpScene.item.ready))
             interval: wallpaper.banked ? 75 : 50
             repeat: true
-            onTriggered: viewport.frame = (viewport.frame + 1) % (viewport.columns * viewport.rows)
+            onTriggered: viewport.tick = (viewport.tick + 1) % (viewport.frameCount * 4)
         }
     }
 }

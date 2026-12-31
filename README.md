@@ -2,8 +2,9 @@
 
 A KDE Plasma 6 global theme and live ASCII wallpaper inspired by the bonfires
 in Dark Souls. A bed of embers kindles into white-gold flames that climb and
-wrap around a coiled iron sword. Weathered bones and half-buried skulls catch
-the firelight around the ash mound.
+wrap around a gently twisted iron sword. Weathered bones and half-buried
+skulls catch the firelight around the ash mound. The desktop flame builds for
+about three seconds and burns at full brightness for about six before fading.
 The wallpaper caches the ASCII frames and draws the characters at screen
 resolution on OpenGL and Vulkan. It runs at 20 fps on the desktop and about
 13 fps for Banked embers. The theme pairs charcoal surfaces and amber accents

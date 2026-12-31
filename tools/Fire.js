@@ -19,8 +19,8 @@ var ashColors = ["#211a18", "#322822", "#4c3f35", "#635347"]
 var boneColors = ["#150e0b", "#33231a", "#574333", "#816648", "#ad9168", "#d2b88a"]
 // Each fragment has its own tilt, projected size and burial height in the ash.
 var skulls = [
-    { x: 0.33, y: -0.01, width: 0.128, height: 0.137, tilt: -0.27, facing: -1, burial: -0.70 },
-    { x: -0.38, y: -0.055, width: 0.123, height: 0.106, tilt: 0.52, facing: 1, burial: -0.55 }
+    { x: 0.34, y: -0.025, width: 0.155, height: 0.143, tilt: -0.19, facing: -1, burial: -0.82 },
+    { x: -0.43, y: -0.045, width: 0.120, height: 0.115, tilt: 0.44, facing: 1, burial: -0.66 }
 ]
 var bones = [
     [-0.64, 0.005, 0.37, 0.12],
@@ -42,10 +42,6 @@ function clamp(value) {
 function smooth(start, end, value) {
     var t = clamp((value - start) / (end - start))
     return t * t * (3 - 2 * t)
-}
-
-function kindle(phase) {
-    return smooth(0.10, 0.38, phase) * (1 - smooth(0.57, 0.96, phase))
 }
 
 function random(x, y) {
@@ -81,21 +77,28 @@ function boneShade(x, y, grain) {
         if (v < skull.burial + (grain - 0.5) * 0.26)
             continue
 
-        var dome = oval(u, v, -0.18, 0.25, 0.85, 0.76)
-        var cheek = oval(u, v, 0.36, -0.20, 0.49, 0.50)
-        var edge = Math.min(dome, cheek)
-        if (edge > 1.04 + (grain - 0.5) * 0.15)
+        var dome = oval(u, v, -0.18, 0.27, 0.82, 0.74)
+        var cheek = oval(u, v, 0.26, -0.20, 0.58, 0.40)
+        var upperJaw = oval(u, v, 0.45, -0.49, 0.36, 0.23)
+        var edge = Math.min(dome, cheek, upperJaw)
+        if (edge > 1.02 + (grain - 0.5) * 0.11)
             continue
 
-        // Oblique faces expose one deep orbit and a broken cheek, with no full jaw above the ash.
-        var orbit = oval(u, v, 0.39, -0.02, 0.26, 0.25)
-        var nasal = oval(u, v, 0.73, -0.24, 0.12, 0.14)
-        if (orbit < 0.76 || nasal < 0.78)
-            return 0
+        // Foreshorten the far socket and taper the nasal cavity toward its bridge.
+        var nearOrbit = oval(u, v + u * 0.14, 0.19, 0.01, 0.27, 0.23)
+        var farOrbit = oval(u, v - u * 0.12, 0.69, -0.045, 0.115, 0.20)
+        var orbit = Math.min(nearOrbit, farOrbit)
+        var nasal = oval(u, v, 0.52 - 0.12 * (v + 0.25), -0.25, 0.095 - v * 0.10, 0.17)
+        if (orbit < 0.86 || nasal < 0.83)
+            return orbit > 0.54 && v < -0.09 ? 1 : 0
 
-        var fireFacing = clamp(u * 0.38 + v * 0.33 + 0.45)
-        var ridge = orbit < 1.65 || (edge > 0.69 && v > 0.05) ? 0.78 : 0
-        return Math.min(5, Math.floor(1.35 + fireFacing * 2.90 + ridge + grain * 0.60))
+        var surface = Math.sqrt(clamp(1 - edge))
+        var weathering = noise(u * 5 + 10, v * 5 + 7, 16) - 0.5
+        var cheekbone = Math.exp(-Math.pow((v + 0.25 + 0.22 * u) / 0.11, 2))
+        var toothEdge = upperJaw < 0.66 && v < -0.50 ? 0.56 * clamp(Math.cos(u * 45)) : 0
+        var lighting = 1.21 + 1.45 * surface + 1.45 * clamp(u * 0.28 + v * 0.62 + 0.47)
+            + 0.56 * cheekbone + toothEdge + (weathering + grain * 0.23) * 0.85
+        return Math.min(5, Math.floor(lighting))
     }
 
     for (var bone of bones) {
@@ -124,9 +127,9 @@ function swordLight(x, y, grain) {
 
     if (along >= 0.06 && along < 0.89) {
         // A forged ribbon turns around the blade axis, exposing alternating faces.
-        var twist = along * 34
-        var ribbon = Math.abs(across - Math.sin(twist) * 0.040)
-        var halfWidth = 0.019 + Math.abs(Math.cos(twist)) * 0.019
+        var twist = along * 20
+        var ribbon = Math.abs(across - Math.sin(twist) * 0.019)
+        var halfWidth = 0.027 + Math.abs(Math.cos(twist)) * 0.011
         if (ribbon < halfWidth)
             return 0.30 + 0.40 * smooth(-0.65, 0.9, Math.cos(twist)) + 0.16 * ribbon / halfWidth
         if (edge < 0.015)
@@ -190,11 +193,16 @@ function flame(x, y, phase, intensity) {
 }
 
 function wrappingFlame(x, y, phase, intensity) {
-    var turnAngle = y * 20 - phase * turn * 2
-    var radius = 0.085 + (1 - clamp(y)) * 0.068
-    var path = swordAxis(y) + Math.sin(turnAngle) * radius
+    var billow = noise(7.3, y * 4.3 - phase * 5, 5)
+    var eddy = noise(x * 11.7 + 5, y * 8.5 - phase * 9, 9)
+    var turnAngle = y * 17 + y * y * 3 - phase * turn * 2 + (billow - 0.5) * 5.2
+    var radius = 0.055 + (1 - clamp(y)) * 0.060 + billow * 0.060
+    var path = swordAxis(y) + Math.sin(turnAngle) * radius + (eddy - 0.5) * 0.053
     var taper = smooth(0.08, 0.21, y) * (1 - smooth(0.73, 1.10, y))
-    var tongue = Math.exp(-Math.pow((x - path) / (0.036 + taper * 0.032), 2))
+    var width = 0.024 + taper * (0.026 + 0.030 * billow)
+    var tongue = Math.exp(-Math.pow((x - path) / width, 2))
+    var split = Math.exp(-Math.pow((x - path - (billow - 0.52) * 0.22) / (width * 0.65), 2))
+    tongue = Math.max(tongue * (0.34 + eddy * 0.91), split * Math.max(0, billow - eddy) * 0.85)
     var front = smooth(-0.22, 0.45, Math.cos(turnAngle))
     var heat = tongue * taper * intensity * (0.42 + front * 0.34)
     return { heat, front: front * heat }
@@ -238,8 +246,7 @@ function colorsFor(banked) {
 function visitCells(phase, banked, draw) {
     var ashStart = palette.length + iron.length
     var boneStart = ashStart + ashColors.length
-    var bloom = kindle(phase)
-    var intensity = banked ? 0.34 + 0.56 * bloom : 0.29 + 0.78 * bloom
+    var intensity = banked ? 0.88 : 1.07
     for (var index = 0; index < grid.length; ++index) {
         var cell = grid[index]
         var wrap = wrappingFlame(cell.x, cell.y, phase, intensity * (banked ? 0.72 : 1))
