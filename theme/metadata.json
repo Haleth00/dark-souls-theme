@@ -1,0 +1,10 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Id": "io.github.ashandember.desktop",
+        "Name": "Ash & Ember",
+        "Description": "Warm amber on charcoal for KDE Plasma 6",
+        "Icon": "preferences-desktop-theme",
+        "Version": "1.0"
+    }
+}

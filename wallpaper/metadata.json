@@ -1,0 +1,12 @@
+{
+    "KPackageStructure": "Plasma/Wallpaper",
+    "KPlugin": {
+        "Id": "io.github.ashandember.wallpaper",
+        "Name": "Ash & Ember",
+        "Description": "A sword, glowing coals, and windblown embers rendered in live ASCII",
+        "Icon": "preferences-desktop-wallpaper",
+        "Version": "1.0"
+    },
+    "X-KDE-ParentApp": "org.kde.plasmashell",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}
