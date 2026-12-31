@@ -2,9 +2,14 @@
 
 A KDE Plasma 6 global theme and live ASCII wallpaper inspired by the bonfires
 in Dark Souls. A bed of embers kindles into white-gold flames that climb and
-wrap around a gently twisted iron sword. An ASCII dragonfly drifts to the hilt
-and ignites the bonfire on contact. Firelight catches the edges of the
-half-buried skulls as the flames flare, burn, and fade back to embers.
+wrap around a gently twisted iron sword. A four-winged ASCII dragonfly hovers
+before landing on the hilt and ignites the bonfire on contact. It rests with
+its wings spread until the flames fade, then lifts off as the loop resets.
+Firelight catches the edges of the half-buried skulls.
+
+The dragonfly's silhouette and movement draw on the
+[Australian Museum's identification guide](https://australian.museum/learn/species-identification/ask-an-expert/what-do-dragonflies-and-damselflies-look-like/)
+and [the Natural History Museum's flight overview](https://www.nhm.ac.uk/discover/dragonflies-the-ultimate-hunters.html).
 The wallpaper caches the ASCII frames and draws the characters at screen
 resolution on OpenGL and Vulkan. It runs at 20 fps on the desktop and about
 13 fps for Banked embers. The theme pairs charcoal surfaces and amber accents

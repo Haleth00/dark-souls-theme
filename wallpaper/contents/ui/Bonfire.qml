@@ -111,30 +111,13 @@ Rectangle {
             y: -Math.floor(viewport.frame / viewport.columns) * viewport.height
         }
 
-        Text {
-            id: dragonfly
-
-            readonly property real approach: Math.min(viewport.tick / viewport.contactTick, 1)
-            readonly property real departure: viewport.ease(0.005, 0.17, viewport.sinceContact)
-            readonly property real hover: Math.sin(Math.PI * approach)
-            readonly property real flightX: viewport.hiltX - 0.34 * (1 - approach)
-                - 0.060 * hover * Math.sin(approach * Math.PI * 1.7) + departure * 0.24
-            readonly property real flightY: viewport.hiltY - 0.083 * (1 - approach)
-                + hover * (0.031 + 0.023 * Math.sin(approach * Math.PI * 4)) - departure * 0.19
-            readonly property var wingFrames: ["\\ | /\n >o< \n /|\\ \n  v  ",
-                                                " \\|/ \n--o--\n /|\\ \n  v  "]
-
-            x: viewport.width * flightX - width / 2
-            y: viewport.height * flightY - height / 2
-            text: visible ? wingFrames[Math.floor(viewport.tick / 2) % wingFrames.length] : ""
-            font.family: "monospace"
-            font.pixelSize: Math.max(6, viewport.width / 158)
-            horizontalAlignment: Text.AlignHCenter
-            lineHeight: 0.70
-            color: "#efcf95"
-            rotation: 30 * (1 - departure) - 50 * departure
-            opacity: viewport.ease(0, 0.12, approach) * (1 - departure) * 0.88
-            visible: viewport.tick > 0 && viewport.sinceContact < 0.17
+        Dragonfly {
+            anchors.fill: parent
+            tick: viewport.tick
+            contactTick: viewport.contactTick
+            loopTicks: viewport.loopTicks
+            hiltX: viewport.hiltX
+            hiltY: viewport.hiltY
         }
 
         Timer {
