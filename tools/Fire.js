@@ -22,6 +22,7 @@ var boneColors = [
     "#836a52", "#997e5e", "#ae906b", "#c0a37d", "#d0b58c", "#e3cba4"
 ]
 var boneGlyphs = ".:;~+*ox%##@"
+var rimColors = ["#a37142", "#be884d", "#dba866", "#efc781"]
 // The studies face the fire from opposite sides of the ash mound.
 var skulls = [
     { x: 0.36, y: -0.033, width: 0.164, height: 0.152, tilt: -0.16, study: SkullStudies.right },
@@ -71,6 +72,14 @@ function oval(x, y, centerX, centerY, radiusX, radiusY) {
     return Math.pow((x - centerX) / radiusX, 2) + Math.pow((y - centerY) / radiusY, 2)
 }
 
+function skullTone(study, u, v) {
+    if (Math.abs(u) >= 1 || Math.abs(v) > 1)
+        return -1
+    var row = study[Math.floor((1 - v) * (study.length - 1) / 2)]
+    var sample = row[Math.floor((u + 1) * row.length / 2)]
+    return sample === "." ? -1 : parseInt(sample, 16)
+}
+
 function boneShade(x, y, grain) {
     for (var skull of skulls) {
         var dx = x - skull.x
@@ -82,10 +91,15 @@ function boneShade(x, y, grain) {
         if (Math.abs(u) >= 1 || v > 1 || v < -0.79 + (grain - 0.5) * 0.18)
             continue
 
-        var row = skull.study[Math.floor((1 - v) * (skull.study.length - 1) / 2)]
-        var sample = row[Math.floor((u + 1) * row.length / 2)]
-        if (sample !== ".")
-            return parseInt(sample, 16)
+        var tone = skullTone(skull.study, u, v)
+        if (tone < 0)
+            continue
+        // Rim light falls on the upper contours facing inward, leaving sockets in shadow.
+        var inward = skull.x < 0 ? 1 : -1
+        var edgeTone = skullTone(skull.study, u + inward * 0.14, v + 0.13)
+        if (u * inward > -0.37 && v > -0.32 && (edgeTone < 0 || tone - edgeTone >= 4))
+            return boneColors.length + Math.min(rimColors.length - 1, Math.floor((tone + 1 + grain) / 3))
+        return tone
     }
 
     for (var bone of bones) {
@@ -227,7 +241,7 @@ function visitEmbers(phase, banked, draw) {
 }
 
 function colorsFor(banked) {
-    return (banked ? bankedPalette : palette).concat(iron, ashColors, boneColors)
+    return (banked ? bankedPalette : palette).concat(iron, ashColors, boneColors, rimColors)
 }
 
 function visitCells(phase, banked, draw) {
@@ -244,8 +258,11 @@ function visitCells(phase, banked, draw) {
         var reflection = clamp(cell.sword * (0.91 + fire * 0.48))
 
         if (cell.bone >= 0 && !(cell.y > 0.07 && heat > 0.83)) {
-            var warmShade = Math.min(boneColors.length - 1, cell.bone + (cell.bone >= 4 && fire > 0.35 ? 1 : 0))
-            draw(cell.col, cell.row, glyphs.indexOf(boneGlyphs[cell.bone]), boneStart + warmShade)
+            var rim = cell.bone >= boneColors.length
+            var warmShade = rim ? cell.bone
+                : Math.min(boneColors.length - 1, cell.bone + (cell.bone >= 4 && fire > 0.35 ? 1 : 0))
+            var glyph = rim ? (cell.grain < 0.55 ? "+" : "*") : boneGlyphs[cell.bone]
+            draw(cell.col, cell.row, glyphs.indexOf(glyph), boneStart + warmShade)
         } else if (cell.sword > 0 && wrap.front < 0.49) {
             var ironIndex = palette.length + Math.floor(reflection * (iron.length - 1))
             draw(cell.col, cell.row, glyphs.indexOf(reflection > 0.55 ? "/" : ":"), ironIndex)

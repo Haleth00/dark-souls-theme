@@ -11,6 +11,8 @@ layout(std140, binding = 0) uniform Scene {
     float phase;
     vec2 glyphAtlasSize;
     float firelight;
+    float ignitionFlash;
+    vec2 hiltPosition;
 } scene;
 
 layout(binding = 1) uniform sampler2D cellTexture;
@@ -27,8 +29,14 @@ void main()
 
     vec2 glowPosition = (uv - vec2(0.5, 0.755)) / vec2(0.365, 0.23);
     float glow = (1.0 - smoothstep(0.04, 1.0, length(glowPosition)))
-        * (0.032 + scene.firelight * (0.078 + sin(6.2831853 * scene.phase) * 0.017));
+        * (0.032 + scene.firelight * (0.078 + sin(6.2831853 * scene.phase) * 0.017)
+           + 0.15 * scene.ignitionFlash);
     vec4 color = vec4(vec3(0.65, 0.23, 0.065) * glow, glow);
+    if (scene.ignitionFlash > 0.0) {
+        float distanceToHilt = length((uv - scene.hiltPosition) * vec2(1.0, 0.80));
+        float spark = (1.0 - smoothstep(0.001, 0.042, distanceToHilt)) * scene.ignitionFlash * 0.64;
+        color += vec4(vec3(1.0, 0.67, 0.29) * spark, spark) * (1.0 - color.a);
+    }
 
     vec2 footprint = fwidth(grid) * 0.27;
     if (glyph > 0.5) {
@@ -52,9 +60,13 @@ void main()
         if (paletteIndex < 13.0) {
             paletteIndex = max(0.0, paletteIndex - floor((1.0 - scene.firelight) * 6.0 + 0.5));
             coverage *= 0.42 + 0.58 * scene.firelight;
+            paletteIndex = min(12.0, paletteIndex + floor(4.0 * scene.ignitionFlash));
         }
         vec2 swatch = vec2(paletteIndex + 0.5, atlasSize.y - 0.5) / atlasSize;
         vec3 ink = texture(cellTexture, swatch).rgb;
+        // Skull rims use the four entries following the bone palette.
+        if (paletteIndex >= 34.0)
+            ink *= 0.49 + 0.51 * max(scene.firelight, scene.ignitionFlash);
         color = vec4(ink * coverage, coverage) + color * (1.0 - coverage);
     }
 
